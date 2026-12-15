@@ -1,27 +1,27 @@
-import unicodedata
-import re 
+import ollama
+from datetime import datetime
 
 
-def precisa_busca_na_web(pergunta):
-    texto = unicodedata.normalize("NFKD", pergunta)
-    texto = texto.encode("ascii", "ignore").decode("ascii").lower()
-    termos_temporais = (
-        "hoje",
-        "agora",
-        "atual",
-        "recente",
-        "noticia",
-        "eleicao",
-        "copa do mundo",
-        "cotacao",
-        "preco",
-        "resultado",
-        "candidato",
-    )
-    return bool(re.search(r"\b(?:19|20)\d{2}\b", texto)) or any(
-        termo in texto for termo in termos_temporais
-    )
+with open("prompt/spec.md", "r", encoding="utf-8") as file:
+    prompt = file.read()
 
-resultado = precisa_busca_na_web("hoje é um dia bom")
+with open("prompt/pesquisa.md", "r", encoding="utf-8") as file:
+    prompt_pesquisa = file.read()
+data_atual = datetime.now().astimezone().date().isoformat()
+messages = [
+    {
+        "role": "system",
+        "content": f"{prompt}\n\nData atual do sistema: {data_atual}.",
+    }
+]
 
-print(resultado)  # Saída: True
+conteudo_usuario = "quem ganhou nas eleições?"
+messages.append({"role": "user", "content": conteudo_usuario})
+messages.append({"role": "system", "content": prompt_pesquisa})
+
+response = ollama.chat(
+            model="qwen3:4b",
+            messages=messages,
+        )
+
+print(response.message.content)
